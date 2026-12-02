@@ -36,7 +36,7 @@
 # Si se reduce num_web, se quitan los permisos de las webs que ya no existen
 - name: Buscar desde qué IP puede conectarse el usuario
   community.mysql.mysql_query:
-    query: "SELECT host FROM mysql.user WHERE user = %s"
+    query: "SELECT host AS host FROM mysql.user WHERE user = %s"
     positional_args:
       - "{{ bd_usuario }}"
     login_unix_socket: "{{ bd_socket }}"
