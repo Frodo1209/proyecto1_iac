@@ -30,11 +30,18 @@
   roles:
     - bd
 
-- name: Servidor web
+- name: Servidores web
   hosts: servidores_web
   become: true
   roles:
     - web
+
+# Va después de las webs: HAProxy comprueba que responden
+- name: Balanceador de carga
+  hosts: balanceadores
+  become: true
+  roles:
+    - haproxy
 
 - name: Máquina con contenedores LXC (caddy y postgres)
   hosts: servidores_lxc

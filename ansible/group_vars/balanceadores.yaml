@@ -1,0 +1,18 @@
+paquetes_balanceador:
+  - haproxy
+
+# HAProxy: reparto entre las webs y comprobación de que están vivas
+haproxy_algoritmo: roundrobin
+haproxy_comprobacion_intervalo: 2s   # cada cuánto comprueba cada web
+haproxy_comprobacion_fallos: 2       # fallos seguidos para darla por caída
+haproxy_comprobacion_aciertos: 2     # aciertos seguidos para volver a usarla
+
+# Página de estadísticas: solo escucha en la red de datos y solo desde el bastión
+haproxy_estadisticas_puerto: 8404
+
+# Cortafuegos: la aplicación se publica por la red NAT; las estadísticas, solo al bastión
+cortafuegos_entrada:
+  - iifname "eth0" tcp dport 80 accept comment "aplicación web"
+  - >-
+    iifname "eth1" ip saddr {{ ip_bastion }} tcp dport {{ haproxy_estadisticas_puerto }}
+    accept comment "estadísticas de HAProxy solo desde el bastión"

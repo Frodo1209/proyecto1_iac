@@ -1,0 +1,49 @@
+# {{ ansible_managed }}
+global
+    log /dev/log local0
+    log /dev/log local1 notice
+    chroot /var/lib/haproxy
+    stats socket /run/haproxy/admin.sock mode 660 level admin
+    stats timeout 30s
+    user haproxy
+    group haproxy
+    daemon
+
+defaults
+    log     global
+    mode    http
+    option  httplog
+    option  dontlognull
+    # Si falla la conexión con una web, la petición se reintenta en otra
+    option  redispatch
+    retries 2
+    timeout connect 5s
+    timeout client  50s
+    timeout server  50s
+
+# Entrada de la aplicación: la red NAT (el cortafuegos solo abre el 80 en eth0)
+frontend aplicacion
+    bind *:80
+    default_backend servidores_web
+
+# Un "server" por cada servidor web del inventario (variable num_web de OpenTofu)
+backend servidores_web
+    balance {{ haproxy_algoritmo }}
+    # Las webs ven la IP del cliente en X-Forwarded-For
+    option forwardfor
+    # Una web se da por viva si su virtual host devuelve 200
+    option httpchk
+    http-check send meth GET uri / ver HTTP/1.1 hdr Host {{ servername }}
+    http-check expect status 200
+    default-server inter {{ haproxy_comprobacion_intervalo }} fall {{ haproxy_comprobacion_fallos }} rise {{ haproxy_comprobacion_aciertos }}
+{% for web in groups['servidores_web'] %}
+    server {{ web }} {{ hostvars[web]['ip_datos'] }}:80 check
+{% endfor %}
+
+# Estadísticas: solo en la red de datos (el cortafuegos solo deja pasar al bastión)
+listen estadisticas
+    bind {{ ip_datos }}:{{ haproxy_estadisticas_puerto }}
+    stats enable
+    stats uri /
+    stats refresh 5s
+    stats show-legends

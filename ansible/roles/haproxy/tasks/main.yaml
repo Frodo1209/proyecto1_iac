@@ -1,0 +1,20 @@
+- name: Instalar HAProxy
+  ansible.builtin.apt:
+    name: "{{ paquetes_balanceador }}"
+    state: present
+
+# Los servidores web salen del inventario: con más webs, más líneas "server".
+# haproxy -c comprueba la configuración antes de instalarla
+- name: Configurar HAProxy
+  ansible.builtin.template:
+    src: haproxy.cfg.j2
+    dest: /etc/haproxy/haproxy.cfg
+    mode: "0644"
+    validate: haproxy -c -f %s
+  notify: Recargar HAProxy
+
+- name: Asegurar que HAProxy está arrancado
+  ansible.builtin.service:
+    name: haproxy
+    state: started
+    enabled: true
