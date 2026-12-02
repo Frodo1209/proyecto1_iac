@@ -8,7 +8,7 @@ variable "pool" {
 # Imágenes base (ya presentes en el pool) sobre las que se crean los clones ligeros
 variable "imagen_debian" {
   type        = string
-  description = "Imagen base Debian 13 para las máquinas bastion, web y lxc."
+  description = "Imagen base Debian 13 para las máquinas bastion, balanceador, web y lxc."
   default     = "debian13-base.qcow2"
 }
 
@@ -21,8 +21,8 @@ variable "imagen_ubuntu" {
 # Memoria (MiB) y CPUs de cada máquina
 variable "memoria_web" {
   type        = number
-  description = "Memoria en MiB de la máquina web."
-  default     = 1024
+  description = "Memoria en MiB de cada servidor web."
+  default     = 512
 }
 
 variable "memoria_bd" {
@@ -44,15 +44,22 @@ variable "memoria_bastion" {
 }
 
 variable "memoria_balanceador" {
-  type        =	number
-  description = "Memoria en MB de la máquina balanceador"
-  default = 512
+  type        = number
+  description = "Memoria en MiB de la máquina balanceador (HAProxy)."
+  default     = 512
 }
 
+# Escalado horizontal: número de servidores web (web1, web2, ...) detrás de
+# HAProxy. El inventario, HAProxy, MariaDB y los cortafuegos se ajustan solos
 variable "num_web" {
   type        = number
-  description = "Número de servidores web"
+  description = "Número de servidores web detrás del balanceador."
   default     = 2
+
+  validation {
+    condition     = var.num_web >= 1 && var.num_web <= 9
+    error_message = "num_web tiene que estar entre 1 y 9 (las webs usan los hosts 10 a 18 de la red de datos)."
+  }
 }
 
 variable "vcpu" {
@@ -84,11 +91,18 @@ variable "red_datos" {
 # IP de cada máquina en la red de datos (número de host dentro de red_datos)
 variable "host_datos" {
   type        = map(number)
-  description = "Número de host de cada máquina en la red de datos."
+  description = "Número de host de cada máquina fija en la red de datos."
   default = {
-    bastion = 5
-    web     = 10
-    bd      = 20
-    lxc     = 30
+    balanceador = 4
+    bastion     = 5
+    bd          = 20
+    lxc         = 30
   }
+}
+
+# Los servidores web van seguidos a partir de este host: web1 = .10, web2 = .11...
+variable "host_web_inicio" {
+  type        = number
+  description = "Número de host del primer servidor web en la red de datos."
+  default     = 10
 }
