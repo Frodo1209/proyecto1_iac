@@ -7,3 +7,8 @@ output "maquinas" {
     }
   }
 }
+
+# Línea para el /etc/hosts del anfitrión: la aplicación se publica en el balanceador
+output "etc_hosts" {
+  value = "${try(libvirt_domain.maquina["balanceador"].network_interface[0].addresses[0], "No disponible")}   www.fran.org"
+}

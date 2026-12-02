@@ -9,7 +9,7 @@ resource "libvirt_network" "nat" {
   autostart = true
 }
 
-# Red de datos muy aislada (mode=none): sin DHCP ni salida, solo web <-> bd
+# Red de datos muy aislada (mode=none): sin DHCP ni salida, solo entre máquinas
 resource "libvirt_network" "datos" {
   name      = "p1-datos"
   mode      = "none"

@@ -1,41 +1,59 @@
 locals {
-  # Datos de cada máquina. Las MAC son fijas para que cloud-init identifique
-  # cada interfaz igual en Debian y en Ubuntu (los nombres ens3/enp1s0 cambian)
-  maquinas = {
+  # Máquinas fijas del escenario. Las MAC son fijas para que cloud-init
+  # identifique cada interfaz igual en Debian y en Ubuntu (los nombres
+  # ens3/enp1s0 cambian). El último byte de la MAC es el número de host.
+  maquinas_fijas = {
     # Bastión: único punto de entrada por SSH al resto de máquinas
     bastion = {
-      imagen    = var.imagen_debian
-      memoria   = var.memoria_bastion
-      usuario   = "debian"
-      mac_nat   = "52:54:00:14:00:05"
-      mac_datos = "52:54:00:50:00:05"
+      imagen  = var.imagen_debian
+      memoria = var.memoria_bastion
+      usuario = "debian"
     }
-    web = {
-      imagen    = var.imagen_debian
-      memoria   = var.memoria_web
-      usuario   = "debian"
-      mac_nat   = "52:54:00:14:00:10"
-      mac_datos = "52:54:00:50:00:10"
+    # Balanceador: HAProxy reparte las peticiones entre los servidores web
+    balanceador = {
+      imagen  = var.imagen_debian
+      memoria = var.memoria_balanceador
+      usuario = "debian"
     }
     bd = {
-      imagen    = var.imagen_ubuntu
-      memoria   = var.memoria_bd
-      usuario   = "ubuntu"
-      mac_nat   = "52:54:00:14:00:20"
-      mac_datos = "52:54:00:50:00:20"
+      imagen  = var.imagen_ubuntu
+      memoria = var.memoria_bd
+      usuario = "ubuntu"
     }
     # Máquina con LXC: dentro corren los contenedores caddy y postgres
     lxc = {
-      imagen    = var.imagen_debian
-      memoria   = var.memoria_lxc
-      usuario   = "debian"
-      mac_nat   = "52:54:00:14:00:30"
-      mac_datos = "52:54:00:50:00:30"
+      imagen  = var.imagen_debian
+      memoria = var.memoria_lxc
+      usuario = "debian"
     }
   }
 
+  # Servidores web: tantos como diga num_web (web1, web2, ...)
+  webs = [for i in range(1, var.num_web + 1) : "web${i}"]
+  maquinas_web = {
+    for i, nombre in local.webs : nombre => {
+      imagen  = var.imagen_debian
+      memoria = var.memoria_web
+      usuario = "debian"
+    }
+  }
+
+  # Número de host en la red de datos de cada máquina
+  host_datos = merge(
+    var.host_datos,
+    { for i, nombre in local.webs : nombre => var.host_web_inicio + i }
+  )
+
+  # Todas las máquinas, con sus MAC (52:54:00:14:00:HH en NAT, 52:54:00:50:00:HH en datos)
+  maquinas = {
+    for k, v in merge(local.maquinas_fijas, local.maquinas_web) : k => merge(v, {
+      mac_nat   = format("52:54:00:14:00:%02d", local.host_datos[k])
+      mac_datos = format("52:54:00:50:00:%02d", local.host_datos[k])
+    })
+  }
+
   # IP estática de cada máquina en la red de datos
-  ip_datos = { for k, v in var.host_datos : k => cidrhost(var.red_datos, v) }
+  ip_datos = { for k, v in local.host_datos : k => cidrhost(var.red_datos, v) }
   mascara  = split("/", var.red_datos)[1]
 }
 

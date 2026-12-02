@@ -6,8 +6,14 @@
 [bastion]
 bastion ansible_host=${maquinas.bastion.ip_nat} ansible_user=${maquinas.bastion.usuario} ip_datos=${maquinas.bastion.ip_datos}
 
+[balanceadores]
+balanceador ansible_host=${maquinas.balanceador.ip_datos} ansible_user=${maquinas.balanceador.usuario} ip_datos=${maquinas.balanceador.ip_datos} ip_nat=${maquinas.balanceador.ip_nat}
+
+# Tantos servidores web como diga la variable num_web
 [servidores_web]
-web ansible_host=${maquinas.web.ip_datos} ansible_user=${maquinas.web.usuario} ip_datos=${maquinas.web.ip_datos}
+%{ for nombre in webs ~}
+${nombre} ansible_host=${maquinas[nombre].ip_datos} ansible_user=${maquinas[nombre].usuario} ip_datos=${maquinas[nombre].ip_datos}
+%{ endfor ~}
 
 [servidores_bd]
 bd ansible_host=${maquinas.bd.ip_datos} ansible_user=${maquinas.bd.usuario} ip_datos=${maquinas.bd.ip_datos}
@@ -16,6 +22,7 @@ bd ansible_host=${maquinas.bd.ip_datos} ansible_user=${maquinas.bd.usuario} ip_d
 lxc ansible_host=${maquinas.lxc.ip_datos} ansible_user=${maquinas.lxc.usuario} ip_datos=${maquinas.lxc.ip_datos}
 
 [internas:children]
+balanceadores
 servidores_web
 servidores_bd
 servidores_lxc

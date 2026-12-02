@@ -10,5 +10,6 @@ resource "local_file" "inventario" {
         usuario  = local.maquinas[k].usuario
       }
     }
+    webs = local.webs
   })
 }
