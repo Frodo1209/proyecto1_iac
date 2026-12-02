@@ -1,8 +1,13 @@
 # IP de cada máquina en la red de datos. Salen del inventario que genera
 # OpenTofu (variable ip_datos de cada host), así no se repiten aquí a mano
-ip_web: "{{ hostvars[groups['servidores_web'][0]]['ip_datos'] }}"
+# Hay tantos servidores web como diga num_web en OpenTofu: lista con todas sus IP
+ips_web: "{{ groups['servidores_web'] | map('extract', hostvars, 'ip_datos') | list }}"
+ip_balanceador: "{{ hostvars[groups['balanceadores'][0]]['ip_datos'] }}"
 ip_bd: "{{ hostvars[groups['servidores_bd'][0]]['ip_datos'] }}"
 ip_bastion: "{{ hostvars[groups['bastion'][0]]['ip_datos'] }}"
+
+# Nombre de la aplicación (virtual host de las webs y comprobación de HAProxy)
+servername: www.fran.org
 
 # Base de datos de la aplicación
 bd_nombre: guestbook

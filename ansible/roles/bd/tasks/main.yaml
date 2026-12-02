@@ -22,14 +22,34 @@
     state: present
     login_unix_socket: "{{ bd_socket }}"
 
-- name: Crear el usuario, que solo se conecta desde el servidor web
+# Un usuario por cada servidor web: solo se puede conectar desde sus IP
+- name: Crear el usuario para cada servidor web
   community.mysql.mysql_user:
     name: "{{ bd_usuario }}"
-    host: "{{ ip_web }}"
+    host: "{{ item }}"
     password: "{{ bd_password }}"
     priv: "{{ bd_nombre }}.*:SELECT,INSERT,UPDATE,DELETE"
     state: present
     login_unix_socket: "{{ bd_socket }}"
+  loop: "{{ ips_web }}"
+
+# Si se reduce num_web, se quitan los permisos de las webs que ya no existen
+- name: Buscar desde qué IP puede conectarse el usuario
+  community.mysql.mysql_query:
+    query: "SELECT host FROM mysql.user WHERE user = %s"
+    positional_args:
+      - "{{ bd_usuario }}"
+    login_unix_socket: "{{ bd_socket }}"
+  register: bd_hosts_usuario
+  changed_when: false
+
+- name: Quitar el usuario de las webs que ya no existen
+  community.mysql.mysql_user:
+    name: "{{ bd_usuario }}"
+    host: "{{ item }}"
+    state: absent
+    login_unix_socket: "{{ bd_socket }}"
+  loop: "{{ bd_hosts_usuario.query_result[0] | map(attribute='host') | difference(ips_web) }}"
 
 - name: Descargar schema.sql de la aplicación
   ansible.builtin.get_url:

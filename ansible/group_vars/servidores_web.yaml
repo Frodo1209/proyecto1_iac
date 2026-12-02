@@ -1,5 +1,4 @@
-# Virtual host de la aplicación
-servername: www.fran.org
+# Virtual host de la aplicación (servername está en all/vars.yaml)
 documentroot: /var/www/guestbook
 
 # Ficheros de la aplicación que se descargan (config.php se genera con plantilla)
@@ -14,6 +13,6 @@ paquetes_web:
   - php-mysql
   - php-mbstring
 
-# Cortafuegos: la web se publica por la red NAT
+# Cortafuegos: a las webs solo les llega HTTP desde el balanceador, por la red de datos
 cortafuegos_entrada:
-  - iifname "eth0" tcp dport 80 accept comment "aplicación web"
+  - iifname "eth1" ip saddr {{ ip_balanceador }} tcp dport 80 accept comment "HTTP solo desde el balanceador"

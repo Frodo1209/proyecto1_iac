@@ -3,10 +3,13 @@
     name: "{{ paquetes_web }}"
     state: present
 
-- name: Activar el módulo rewrite
+- name: Activar los módulos rewrite y headers
   community.general.apache2_module:
-    name: rewrite
+    name: "{{ item }}"
     state: present
+  loop:
+    - rewrite
+    - headers   # cabecera X-Servidor
   notify: Reiniciar Apache
 
 - name: Crear el DocumentRoot

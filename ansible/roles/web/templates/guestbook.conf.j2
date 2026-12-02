@@ -3,6 +3,9 @@
     ServerName {{ servername }}
     DocumentRoot {{ documentroot }}
 
+    # Indica qué servidor web ha atendido la petición (se ve el reparto de HAProxy)
+    Header always set X-Servidor "{{ inventory_hostname }}"
+
     <Directory {{ documentroot }}>
         Options -Indexes +FollowSymLinks
         AllowOverride All
@@ -10,5 +13,7 @@
     </Directory>
 
     ErrorLog ${APACHE_LOG_DIR}/guestbook_error.log
-    CustomLog ${APACHE_LOG_DIR}/guestbook_access.log combined
+    # Las peticiones llegan del balanceador: se registra la IP real del cliente
+    LogFormat "%{X-Forwarded-For}i %l %u %t \"%r\" %>s %O \"%{Referer}i\" \"%{User-Agent}i\"" balanceado
+    CustomLog ${APACHE_LOG_DIR}/guestbook_access.log balanceado
 </VirtualHost>

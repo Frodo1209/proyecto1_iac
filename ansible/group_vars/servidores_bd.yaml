@@ -5,6 +5,6 @@ paquetes_bd:
 # Socket de MariaDB: Ansible se conecta como root por él, sin contraseña
 bd_socket: /run/mysqld/mysqld.sock
 
-# Cortafuegos: MariaDB solo desde el servidor web por la red de datos
+# Cortafuegos: MariaDB solo desde los servidores web por la red de datos
 cortafuegos_entrada:
-  - iifname "eth1" ip saddr {{ ip_web }} tcp dport 3306 accept comment "MariaDB desde web"
+  - iifname "eth1" ip saddr { {{ ips_web | join(', ') }} } tcp dport 3306 accept comment "MariaDB desde las webs"
